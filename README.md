@@ -87,18 +87,43 @@ The two are combined rather than swapped. Every card frame carries **a filigree
 scroll on one diagonal and a floral spray on the other** — literally the two
 styles on the same object.
 
-| | |
-|---|---|
-| `--ember` `#E8862B` | the bells and the sunburst; the accent |
-| `--rose` `#E88DA0` | the lilies and the wallpaper |
-| `--leaf` `#5F8052` | the foliage |
-| `--bone` `#F1E9DA` | engraving cream; all the text |
+### The palette
+
+Four given colours. Everything on the page is one of them, a tint of one, or a
+shade of one.
+
+| | | |
+|---|---|---|
+| deep | `#0F2E40` | the ground and the puzzle table |
+| slate | `#47495A` | the foliage — there is no green here |
+| clay | `#A66F63` | rules, borders, ornament |
+| peach | `#D89C7C` | the sunburst, labels, small type |
+
+**The ground is no longer black.** It is the deep teal, which is dark enough to
+keep the night in *Night Gallery* but warms the whole page. That one change
+broke two things, and both had to be measured to find:
+
+- **Five text roles fell under contrast minimum.** Clay is a mid-tone: as text
+  on the deep it lands at **3.94:1**, under the 4.5:1 floor for small type. Clay
+  now keeps the rules, borders and ornament, where minimums do not apply, and
+  every small label moved to the peach. The win card's panel had the same
+  problem from the other direction — it was lighter than the page, so the same
+  text lost contrast against it, and it was darkened to `#273140`. Audited
+  across the gallery, the win card and the HUD: **nothing below 5.55:1**.
+
+- **The sunburst all but vanished**, from a 22-level separation down to 6. The
+  old ground read at luminance 19; the deep teal reads at 41, so the same ray
+  washes out. Recolouring to peach at the old alpha changed nothing — *clay at
+  .18 and peach at .11 land within one level of each other*, because the green
+  channel carries luminance and both mixes arrive at the same green. Peach adds
+  ~126 luminance per unit alpha over this ground, so `.18` buys back the missing
+  levels. Measured at **19 levels, a ratio of 1.33**, sampling only where a ray
+  is actually visible — the first measurement averaged in points that landed on
+  the board, where no ray shows at all, and was diluted by half.
 
 Boldness is spent in one place: **the sunburst**. Forty-four tapered rays are
 drawn out of the middle of the board and then covered by the board itself, so
-what you see is a halo around the painting. Measured on a bare table, a ray sits
-**22 levels brighter** than the gap beside it — visible, and nowhere near
-competing with a piece, which reads at luminance 201 against a table at 40.
+what you see is a halo around the painting.
 
 The masthead has its own sunburst, built from a single
 `repeating-conic-gradient` faded out with a radial mask so it never ends in a
