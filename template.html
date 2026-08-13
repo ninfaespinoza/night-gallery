@@ -1,0 +1,1528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Night Gallery — Jigsaw</title>
+<meta name="description" content="A dark gallery of masterpieces, cut into jigsaw puzzles.">
+<style>
+:root{
+  --ink:#0A090C;
+  --table:#100D14;
+  --panel:#161320;
+  --line:rgba(232,134,43,.24);
+  --line-2:rgba(232,134,43,.42);
+  /* Romantasy: the amber of the bells and the sunburst, the pink of the
+     lilies, the sage of the foliage, and the cream of an engraving. */
+  --ember:#E8862B;
+  --ember-soft:#F7B767;
+  --ember-dim:#8A5019;
+  --rose:#E88DA0;
+  --rose-soft:#F5BCC8;
+  --leaf:#5F8052;
+  --leaf-soft:#93B183;
+  --bone:#F1E9DA;
+  --text:#F1E9DA;
+  --muted:#9A9086;
+  /* Three roles, and Kensington is asked for first in every one of them, so
+     the page picks it up the moment it is installed. It is not a system font
+     and this file fetches nothing, so what follows is what actually renders:
+     a Didone for display — hairline thin-to-thick, the same line as the gold —
+     an engraved caps face for the plaques and labels, and a warm old-style
+     for reading. Each chain ends in a face that exists on every machine. */
+  /* Blackletter for the one big word only — the reference does the same, and
+     a whole page of it would be unreadable. */
+  --gothic:Kensington,"Old English Text MT","Blackadder ITC","Bodoni MT",Georgia,serif;
+  --display:Kensington,"Bodoni MT",Didot,"Baskerville Old Face",Georgia,serif;
+  --titling:Kensington,"Engravers MT","Perpetua Titling MT",Copperplate,"Bodoni MT",Georgia,serif;
+  --body:Kensington,"Book Antiqua","Palatino Linotype",Palatino,"Baskerville Old Face",Georgia,serif;
+  --serif:var(--body);
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+/* Decoration is allowed to bleed past the text column; it is never allowed to
+   put a scrollbar on the page. clip rather than hidden, so nothing here turns
+   into a scroll container. */
+html,body{height:100%;overflow-x:clip}
+body{
+  margin:0; background:var(--ink); color:var(--text);
+  font-family:var(--body); -webkit-font-smoothing:antialiased;
+  overscroll-behavior:none;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:1px solid var(--ember);outline-offset:3px}
+.hide{display:none !important}
+
+/* ── filigree ─────────────────────────────────────────────────
+   Every ornament on the page is one of four SVG symbols, drawn once
+   in <defs> and referenced with <use>. They inherit currentColor, so
+   a scroll costs nothing to recolour or resize.                    */
+#defs{position:absolute;width:0;height:0;overflow:hidden}
+/* --o offsets a set of corners outwards, for the frames, where an ornament
+   sitting flush would cover the corner of the painting. */
+.orn{position:absolute;color:var(--ember);opacity:.72;pointer-events:none}
+.orn.tl{top:var(--o,0);left:var(--o,0)}
+.orn.tr{top:var(--o,0);right:var(--o,0);transform:scaleX(-1)}
+.orn.bl{bottom:var(--o,0);left:var(--o,0);transform:scaleY(-1)}
+.orn.br{bottom:var(--o,0);right:var(--o,0);transform:scale(-1)}
+.rule-orn{display:block;width:min(320px,72%);height:34px;margin:0 auto;color:var(--ember);opacity:.8}
+
+/* ── romantasy ────────────────────────────────────────────────
+   The rays, the lilies and the halftone. The filigree stays; this
+   sits on top of it, the way the reference stacks an engraving over
+   an ornamental border. */
+.spray{position:absolute;pointer-events:none}
+.spray.a{top:var(--s,-16px);left:var(--s,-16px);color:var(--rose)}
+.spray.b{bottom:var(--s,-16px);right:var(--s,-16px);color:var(--leaf);transform:scale(-1)}
+
+/* A real sunburst, not an image: one repeating conic gradient, faded out
+   at the rim with a radial mask so it never ends in a hard circle. */
+.burst{
+  position:absolute; left:50%; top:50%; translate:-50% -50%;
+  width:min(620px,96vw); aspect-ratio:1; pointer-events:none; z-index:0;
+  background:repeating-conic-gradient(from 2deg, var(--ember) 0deg 3.2deg, transparent 3.2deg 10deg);
+  -webkit-mask-image:radial-gradient(closest-side,#000 8%,rgba(0,0,0,.7) 40%,transparent 76%);
+  mask-image:radial-gradient(closest-side,#000 8%,rgba(0,0,0,.7) 40%,transparent 76%);
+  opacity:.18;
+}
+
+/* the printed-tee halftone, over the wallpaper and under everything else */
+#grain{
+  position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.05;
+  background-image:radial-gradient(circle,var(--bone) .6px,transparent .7px);
+  background-size:4px 4px;
+}
+
+/* the double-ruled oval off the reference */
+.badge{
+  position:relative; display:inline-block; padding:8px 24px;
+  border:1px solid var(--line-2); border-radius:50%;
+  font-family:var(--titling); font-size:10px; letter-spacing:.2em;
+  text-transform:uppercase; color:var(--ember-soft); text-indent:.2em;
+}
+.badge:before{
+  content:""; position:absolute; inset:3px; border:1px solid rgba(232,134,43,.22);
+  border-radius:50%; pointer-events:none;
+}
+.badge.rose{color:var(--rose-soft);border-color:rgba(232,141,160,.5)}
+.badge.rose:before{border-color:rgba(232,141,160,.25)}
+
+/* the wallpaper behind everything: one arabesque, tiled */
+/* width/height are spelled out because an <svg> is a replaced element: it
+   keeps its intrinsic 300×150 and quietly ignores inset:0 on its own. */
+#paper{
+  position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none;
+  color:var(--ember); opacity:.055;
+}
+#gallery > .wrap, .masthead{position:relative;z-index:1}
+
+/* ─────────────────────────── gallery ─────────────────────────── */
+#gallery{
+  min-height:100%;
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(200,168,90,.10), transparent 60%),
+    radial-gradient(90% 60% at 50% 110%, rgba(120,140,200,.05), transparent 60%),
+    var(--ink);
+}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px 72px}
+
+.masthead{text-align:center;padding:64px 0 26px;position:relative}
+.eyebrow{
+  font-family:var(--titling);
+  font-size:10.5px; letter-spacing:.44em; text-transform:uppercase;
+  color:var(--ember); margin-bottom:20px; text-indent:.44em;
+}
+h1{
+  position:relative; z-index:1;
+  font-family:var(--gothic); font-weight:400; font-size:clamp(42px,9vw,86px);
+  margin:0 0 6px; letter-spacing:.01em; line-height:1.05; text-wrap:balance;
+  color:var(--bone);
+  text-shadow:0 0 40px rgba(232,134,43,.30), 0 2px 0 rgba(0,0,0,.8);
+}
+h1 em{font-style:normal;color:var(--ember-soft)}
+.masthead .rule-orn,.masthead .sub,.masthead .badge{position:relative;z-index:1}
+.wings{
+  position:relative; z-index:1; display:flex; align-items:center;
+  justify-content:center; gap:14px; margin-bottom:18px;
+}
+.wings svg{width:34px;height:34px;color:var(--rose);opacity:.85}
+.wings svg:last-child{transform:scaleX(-1)}
+.sub{color:var(--muted);font-size:15px;max-width:52ch;margin:16px auto 0;line-height:1.7;font-style:italic}
+
+.controls{
+  position:relative; display:flex; flex-wrap:wrap; gap:12px 26px;
+  justify-content:center; align-items:center; margin:34px 0 6px; padding:20px 30px;
+  border:1px solid var(--line);
+}
+.controls .orn{width:26px;height:26px;opacity:.6}
+.ctl-label{
+  font-family:var(--titling); font-size:12px; letter-spacing:.26em;
+  text-transform:uppercase; color:var(--ember); text-indent:.26em;
+}
+.push{margin-left:auto}
+.seg{display:flex;border:1px solid var(--line-2)}
+.seg button{
+  padding:9px 17px; font-size:13px; color:var(--muted);
+  border-right:1px solid var(--line); transition:all .18s; position:relative;
+}
+.seg button:last-child{border-right:0}
+.seg button:hover{color:var(--ember-soft);background:rgba(232,134,43,.07)}
+.seg button[aria-pressed="true"]{
+  color:var(--ember-soft); background:rgba(232,134,43,.13);
+  box-shadow:inset 0 0 0 1px rgba(232,134,43,.4), 0 0 18px -6px rgba(232,134,43,.5);
+}
+.seg small{display:block;font-family:var(--titling);font-size:9.5px;opacity:.6;letter-spacing:.14em;font-weight:400;text-transform:uppercase}
+
+.grid{
+  display:grid; gap:30px 26px; margin-top:38px;
+  grid-template-columns:repeat(auto-fill,minmax(290px,1fr));
+}
+.card{
+  text-align:left; display:block; width:100%; padding:0;
+  transition:transform .22s cubic-bezier(.2,.7,.3,1);
+}
+.card:hover,.card:focus-visible{transform:translateY(-6px)}
+.card:focus-visible{outline:1px solid var(--ember);outline-offset:12px}
+/* A filigree frame: two hairlines of gold and a scroll at each corner,
+   instead of the carved gilt moulding this started as. */
+.frame{
+  position:relative; padding:15px;
+  border:1px solid var(--line-2);
+  background:
+    linear-gradient(150deg,rgba(232,134,43,.09),transparent 42%,rgba(232,134,43,.05)),
+    #0C0A10;
+  box-shadow:
+    0 18px 34px -20px rgba(0,0,0,.95),
+    0 44px 66px -44px var(--glow,rgba(232,134,43,.5));
+  transition:box-shadow .25s,border-color .25s;
+}
+.frame:after{
+  content:""; position:absolute; inset:7px; border:1px solid rgba(232,134,43,.16);
+  pointer-events:none;
+}
+.card:hover .frame,.card:focus-visible .frame{
+  border-color:rgba(232,134,43,.6);
+  box-shadow:
+    0 22px 40px -20px rgba(0,0,0,.95),
+    0 44px 78px -40px var(--glow,rgba(232,134,43,.5)),
+    0 0 0 1px rgba(232,134,43,.16);
+}
+.frame{--o:-12px}
+.frame .orn{width:42px;height:42px;z-index:2;opacity:.62;transition:opacity .25s}
+.card:hover .frame .orn,.card:focus-visible .frame .orn{opacity:1}
+.frame img{
+  display:block; width:100%; aspect-ratio:1376/768; object-fit:cover;
+  background:#000; filter:saturate(.88) brightness(.8);
+  transition:filter .25s;
+}
+.card:hover .frame img,.card:focus-visible .frame img{filter:saturate(1.04) brightness(1)}
+.lamp{
+  position:absolute; left:50%; top:-30px; transform:translateX(-50%);
+  width:80%; height:30px; pointer-events:none; opacity:.45;
+  background:radial-gradient(60% 100% at 50% 100%,var(--glow,rgba(232,134,43,.5)),transparent 70%);
+}
+.plaque{padding:18px 2px 0;position:relative}
+.plaque .t{font-family:var(--display);font-size:20.5px;font-style:italic;line-height:1.25}
+.plaque .a{
+  font-family:var(--titling);
+  margin-top:7px; font-size:11px; letter-spacing:.16em; text-transform:uppercase;
+  color:var(--ember); text-indent:.16em;
+}
+.plaque .m{margin-top:8px}
+.sprig{display:block;width:56px;height:10px;color:var(--ember);opacity:.55;margin:9px 0 0}
+.frame .spray{width:64px;height:64px;z-index:3;opacity:.72;transition:opacity .25s,scale .25s}
+.card:hover .frame .spray,.card:focus-visible .frame .spray{opacity:1}
+.card:hover .frame .spray.a,.card:focus-visible .frame .spray.a{scale:1.06}
+.status{
+  margin-top:9px; font-size:12px; display:flex; gap:8px; align-items:center;
+  min-height:17px; color:var(--muted);
+}
+.status .dot{width:5px;height:5px;border-radius:50%;background:var(--ember);flex:none}
+.status.done{color:var(--ember-soft)}
+.bar{flex:1;height:1px;background:rgba(232,134,43,.22);position:relative;max-width:90px}
+.bar i{position:absolute;inset:-1px auto -1px 0;background:var(--ember);display:block;box-shadow:0 0 8px rgba(232,134,43,.7)}
+
+.foot{
+  margin-top:60px; padding-top:8px;
+  color:var(--muted); font-size:12.5px; line-height:1.8; text-align:center;
+  font-family:var(--serif); font-style:italic;
+}
+
+/* ─────────────────────────── puzzle ─────────────────────────── */
+#puzzle{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--table)}
+/* min-width/min-height must be 0. A canvas is a replaced element, so its
+   width/height attributes are its intrinsic size — and with the default
+   min-width:auto a flex item may not shrink below that. Setting the backing
+   store to rect.width × dpr would then enlarge the element, which enlarges
+   the rect, which enlarges the backing store: on a 2× screen the canvas
+   doubled on every resize until half the table hung off the side. */
+canvas{display:block;touch-action:none;flex:1;min-width:0;min-height:0;cursor:grab}
+canvas.grabbing{cursor:grabbing}
+
+.hud{
+  position:relative; display:flex; align-items:center; gap:14px; padding:10px 16px;
+  background:rgba(7,6,10,.94);
+  border-bottom:1px solid var(--line-2);
+  flex:none; flex-wrap:wrap;
+}
+.hud:after{
+  content:""; position:absolute; left:0; right:0; bottom:-4px; height:3px;
+  background:linear-gradient(90deg,transparent,rgba(232,134,43,.22),transparent);
+}
+.hud .title{font-family:var(--display);font-style:italic;font-size:17px;line-height:1.15}
+.hud .title span{
+  display:block;font-family:var(--titling);font-style:normal;font-size:9.5px;
+  letter-spacing:.18em;text-transform:uppercase;color:var(--ember);margin-top:3px;
+}
+.spacer{flex:1}
+.stat{text-align:center;min-width:62px}
+.stat b{display:block;font-family:var(--display);font-size:18px;font-weight:400;font-variant-numeric:tabular-nums;color:var(--ember-soft)}
+.stat span{font-family:var(--titling);font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+.tool{
+  padding:8px 12px; border:1px solid var(--line);
+  font-size:12px; letter-spacing:.06em; color:var(--muted);
+  transition:all .18s; white-space:nowrap;
+}
+.tool:hover{color:var(--ember-soft);border-color:var(--line-2);background:rgba(232,134,43,.07)}
+.tool[aria-pressed="true"]{
+  color:var(--ember-soft); background:rgba(232,134,43,.14);
+  box-shadow:inset 0 0 0 1px rgba(232,134,43,.42), 0 0 16px -6px rgba(232,134,43,.55);
+}
+.tool:active{transform:translateY(1px)}
+
+.ref{
+  position:absolute; right:14px; bottom:14px; width:min(200px,34vw);
+  border:1px solid var(--line-2); background:#07060A; padding:5px;
+  box-shadow:0 14px 34px -14px #000; transition:opacity .2s,transform .2s,border-color .2s;
+}
+.ref .orn{width:20px;height:20px;opacity:.55}
+.ref img{display:block;width:100%;aspect-ratio:1376/768;object-fit:cover}
+.ref.small{width:min(112px,22vw);opacity:.7}
+.ref:hover{opacity:1;border-color:rgba(232,134,43,.55)}
+
+.zoom{position:absolute;left:14px;bottom:14px;display:flex;flex-direction:column;gap:7px}
+.zoom button{
+  width:38px;height:38px;border:1px solid var(--line);
+  background:rgba(7,6,10,.85);color:var(--muted);font-size:16px;line-height:1;
+  transition:all .18s;
+}
+.zoom button:hover{color:var(--ember-soft);border-color:var(--line-2);background:rgba(232,134,43,.09)}
+
+/* overlays */
+.veil{
+  position:absolute; inset:0; display:grid; place-items:center; padding:22px;
+  background:rgba(6,6,9,.86); backdrop-filter:blur(3px); z-index:5;
+}
+.sheet{
+  position:relative; max-width:470px; width:100%; text-align:center; padding:42px 36px;
+  background:linear-gradient(160deg,rgba(232,134,43,.06),transparent 45%),var(--panel);
+  border:1px solid var(--line-2);
+  box-shadow:0 40px 90px -40px #000, 0 0 0 1px rgba(232,134,43,.10) inset, 0 0 70px -30px rgba(232,134,43,.5);
+}
+.sheet:before{
+  content:""; position:absolute; inset:8px; border:1px solid rgba(232,134,43,.15);
+  pointer-events:none;
+}
+.sheet .orn{width:40px;height:40px;opacity:.75}
+.sheet .spray{--s:-14px;width:74px;height:74px;opacity:.7;z-index:2}
+.sheet .burst{width:min(420px,88%);opacity:.13}
+.sheet > *:not(.orn):not(.spray):not(.burst){position:relative;z-index:1}
+.bells{display:block;width:56px;height:56px;margin:0 auto 6px;color:var(--ember);opacity:.9}
+/* no italic here: blackletter has no true italic and the browser would
+   synthesise a slanted one, which looks like a mistake */
+.sheet h2{font-family:var(--gothic);letter-spacing:.01em;font-weight:400;font-size:31px;margin:12px 0 10px;color:var(--bone);text-wrap:balance;line-height:1.15}
+.sheet .who{font-family:var(--titling);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--ember);margin-bottom:18px;text-indent:.18em}
+.sheet p{color:var(--muted);font-family:var(--body);font-style:italic;font-size:14.5px;line-height:1.7;margin:0 0 20px}
+.times{display:flex;justify-content:center;gap:38px;margin:20px 0 26px}
+.times div span{display:block;font-family:var(--titling);font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.times div b{font-family:var(--display);font-size:27px;font-weight:400;font-variant-numeric:tabular-nums;color:var(--ember-soft)}
+.acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{
+  padding:12px 22px;border:1px solid var(--line-2);font-family:var(--titling);
+  font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ember-soft);
+  text-indent:.13em; transition:all .18s;
+}
+.btn:hover{background:rgba(232,134,43,.16);border-color:var(--ember);box-shadow:0 0 22px -8px rgba(232,134,43,.8)}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{border-color:var(--line);color:var(--muted)}
+.btn.ghost:hover{background:rgba(232,134,43,.07);color:var(--ember-soft);border-color:var(--line-2);box-shadow:none}
+
+.loader{position:absolute;inset:0;display:grid;place-items:center;background:var(--table);z-index:6}
+.loader div{text-align:center;font-family:var(--titling);color:var(--ember);font-size:11px;letter-spacing:.3em;text-transform:uppercase;text-indent:.3em}
+.loader .spin{
+  width:54px;height:54px;margin:0 auto 20px;color:var(--ember);
+  transform-origin:50% 10%; animation:swing 1.7s ease-in-out infinite;
+}
+@keyframes swing{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+
+.toast{
+  position:absolute; left:50%; top:16px; transform:translate(-50%,-14px);
+  padding:9px 20px; background:rgba(7,6,10,.95); border:1px solid var(--line-2);
+  font-family:var(--serif); font-style:italic;
+  font-size:13px; color:var(--ember-soft); opacity:0; pointer-events:none;
+  transition:opacity .25s,transform .25s; z-index:4; white-space:nowrap;
+  box-shadow:0 0 24px -10px rgba(232,134,43,.8);
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:640px){
+  .hud{gap:9px;padding:8px 10px}
+  .hud .title{font-size:14px;max-width:44vw}
+  .stat{min-width:50px}
+  .stat b{font-size:15px}
+  .tool{padding:7px 9px;font-size:11px}
+  .masthead{padding:40px 0 18px}
+  /* the column gap has to clear the corner scrolls, which stand 12px proud
+     of the frame on each side */
+  .grid{gap:30px 28px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  .frame{--o:-9px}
+  .frame .orn{width:32px;height:32px}
+  /* on one column, letting "Sound" push right just costs a whole extra row */
+  .controls{padding:16px 20px;gap:10px 14px}
+  .push{margin-left:0}
+  .ctl-label{font-size:11px;letter-spacing:.22em}
+  .seg button{padding:8px 13px}
+  .sheet{padding:36px 26px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms !important;transition-duration:.001ms !important}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ the filigree ══════════════
+     Four ornaments, drawn once, used everywhere. They take their colour
+     from whatever they sit in, so nothing here is repeated per screen. -->
+<svg id="defs" aria-hidden="true">
+  <symbol id="fCorner" viewBox="0 0 120 120">
+    <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 46 C2 22 22 2 46 2"/>
+      <path d="M10 48 C10 27 27 10 48 10"/>
+      <path d="M48 10 H98"/>
+      <path d="M98 10 C108 10 113 16 111 22 C109 28 101 28 99 23 C97 18 102 14 107 16"/>
+      <path d="M10 48 V98"/>
+      <path d="M10 98 C10 108 16 113 22 111 C28 109 28 101 23 99 C18 97 14 102 16 107"/>
+      <path d="M25 25 C42 24 54 36 52 52 C50 63 38 67 32 61 C27 56 30 47 37 47"/>
+      <path d="M25 25 C24 42 36 54 52 52"/>
+      <path d="M62 17 C72 15 80 21 82 30 C73 32 64 26 62 17 Z" fill="currentColor" stroke="none" opacity=".6"/>
+      <path d="M17 62 C15 72 21 80 30 82 C32 73 26 64 17 62 Z" fill="currentColor" stroke="none" opacity=".6"/>
+      <circle cx="46" cy="10" r="2.3" fill="currentColor" stroke="none"/>
+      <circle cx="10" cy="46" r="2.3" fill="currentColor" stroke="none"/>
+    </g>
+  </symbol>
+
+  <symbol id="fRule" viewBox="0 0 300 40">
+    <g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+      <path d="M4 20 H98" opacity=".55"/><path d="M202 20 H296" opacity=".55"/>
+      <path d="M98 20 C106 20 110 11 118 11 C127 11 131 18 127 22 C123 26 117 22 121 18"/>
+      <path d="M98 20 C106 20 110 29 118 29 C127 29 131 22 127 18"/>
+      <path d="M202 20 C194 20 190 11 182 11 C173 11 169 18 173 22 C177 26 183 22 179 18"/>
+      <path d="M202 20 C194 20 190 29 182 29 C173 29 169 22 173 18"/>
+      <path d="M150 5 C158 11 165 16 173 20 C165 24 158 29 150 35 C142 29 135 24 127 20 C135 16 142 11 150 5 Z"/>
+      <circle cx="150" cy="20" r="3.4" fill="currentColor" stroke="none"/>
+    </g>
+  </symbol>
+
+  <symbol id="fSprig" viewBox="0 0 120 22">
+    <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+      <path d="M2 11 H44"/>
+      <path d="M44 11 C52 11 54 4 62 4 C70 4 72 10 68 13 C64 16 60 12 63 9"/>
+      <path d="M44 11 C52 11 54 18 62 18 C70 18 72 12 68 9"/>
+      <circle cx="86" cy="11" r="2.6" fill="currentColor" stroke="none"/>
+      <path d="M92 11 H118" opacity=".5"/>
+    </g>
+  </symbol>
+
+  <!-- Romantasy: a lily, a corner spray of it, and the pair of bells. Built
+       the same way as the filigree — outline plus a few interior strokes, the
+       way a Victorian engraving is cut. -->
+  <symbol id="rLily" viewBox="0 0 100 100">
+    <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="rotate(0 50 56)"><path d="M50 56 C39 43 41 21 50 6 C59 21 61 43 50 56 Z"/><path d="M50 48 C47 38 48 26 50 17" stroke-width="1.1" opacity=".6"/></g>
+      <g transform="rotate(72 50 56)"><path d="M50 56 C39 43 41 21 50 6 C59 21 61 43 50 56 Z"/><path d="M50 48 C47 38 48 26 50 17" stroke-width="1.1" opacity=".6"/></g>
+      <g transform="rotate(144 50 56)"><path d="M50 56 C39 43 41 21 50 6 C59 21 61 43 50 56 Z"/><path d="M50 48 C47 38 48 26 50 17" stroke-width="1.1" opacity=".6"/></g>
+      <g transform="rotate(216 50 56)"><path d="M50 56 C39 43 41 21 50 6 C59 21 61 43 50 56 Z"/><path d="M50 48 C47 38 48 26 50 17" stroke-width="1.1" opacity=".6"/></g>
+      <g transform="rotate(288 50 56)"><path d="M50 56 C39 43 41 21 50 6 C59 21 61 43 50 56 Z"/><path d="M50 48 C47 38 48 26 50 17" stroke-width="1.1" opacity=".6"/></g>
+      <path d="M50 56 L43 39 M50 56 L57 39 M50 56 L50 36" stroke-width="1.4"/>
+      <circle cx="43" cy="38" r="2.2" fill="currentColor" stroke="none"/>
+      <circle cx="57" cy="38" r="2.2" fill="currentColor" stroke="none"/>
+      <circle cx="50" cy="35" r="2.2" fill="currentColor" stroke="none"/>
+      <circle cx="50" cy="56" r="3.6" fill="currentColor" stroke="none"/>
+    </g>
+  </symbol>
+
+  <symbol id="rSpray" viewBox="0 0 120 120">
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 116 C22 101 34 79 40 55 C44 37 52 24 64 14"/>
+      <path d="M30 88 C17 85 8 74 8 61 C23 62 33 72 34 85 Z"/>
+      <path d="M8 61 C19 66 28 75 33 85" stroke-width="1" opacity=".55"/>
+      <path d="M40 60 C52 58 62 64 66 75 C53 81 42 74 38 64 Z"/>
+      <path d="M66 75 C55 73 45 68 39 63" stroke-width="1" opacity=".55"/>
+      <path d="M48 42 C40 36 40 26 48 20 C56 26 56 36 48 42 Z"/>
+      <path d="M48 40 V22" stroke-width="1" opacity=".55"/>
+      <use href="#rLily" x="52" y="2" width="56" height="56"/>
+    </g>
+  </symbol>
+
+  <symbol id="rWing" viewBox="0 0 100 100">
+    <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M96 30 C72 24 44 30 22 48 C14 55 10 63 8 72"/>
+      <path d="M96 30 C84 34 70 42 58 53 C46 64 34 72 22 76 C16 78 11 77 8 72"/>
+      <path d="M78 27 C74 40 66 52 54 60" stroke-width="1.5"/>
+      <path d="M62 29 C58 43 50 55 38 64" stroke-width="1.5"/>
+      <path d="M46 34 C42 48 34 59 24 68" stroke-width="1.5"/>
+      <path d="M32 42 C29 54 23 63 14 71" stroke-width="1.5"/>
+    </g>
+  </symbol>
+
+  <symbol id="rBells" viewBox="0 0 100 100">
+    <g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M36 30 C24 38 20 52 18 63 C17 69 14 71 11 73 L45 73 C42 71 40 69 40 63 C40 52 43 38 36 30 Z"/>
+      <path d="M64 30 C76 38 80 52 82 63 C83 69 86 71 89 73 L55 73 C58 71 60 69 60 63 C60 52 57 38 64 30 Z"/>
+      <circle cx="27" cy="79" r="3.6" fill="currentColor" stroke="none"/>
+      <circle cx="73" cy="79" r="3.6" fill="currentColor" stroke="none"/>
+      <path d="M36 30 C42 19 58 19 64 30"/>
+      <path d="M50 24 C45 16 55 16 50 8"/>
+    </g>
+  </symbol>
+
+  <symbol id="fMedal" viewBox="0 0 100 100">
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="50" cy="50" r="31" opacity=".3"/>
+      <path d="M50 19 C58 19 62 26 60 32 C58 37 50 37 48 32"/>
+      <path d="M81 50 C81 58 74 62 68 60 C63 58 63 50 68 48"/>
+      <path d="M50 81 C42 81 38 74 40 68 C42 63 50 63 52 68"/>
+      <path d="M19 50 C19 42 26 38 32 40 C37 42 37 50 32 52"/>
+      <circle cx="50" cy="50" r="4" fill="currentColor" stroke="none"/>
+    </g>
+  </symbol>
+</svg>
+
+<!-- The wallpaper. The motif is allowed to run past the edges of its 200px
+     tile, and the tile then stamps it nine times at every combination of
+     −200, 0 and +200 — so whatever leaves one edge arrives back on the other
+     and the scrollwork genuinely continues across the seam. -->
+<div id="grain" aria-hidden="true"></div>
+<svg id="paper" aria-hidden="true">
+  <defs>
+    <g id="pm" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <path d="M100 58 C111 58 120 67 120 78 C131 78 140 87 140 98 C140 109 131 118 120 118
+               C120 129 111 138 100 138 C89 138 80 129 80 118 C69 118 60 109 60 98
+               C60 87 69 78 80 78 C80 67 89 58 100 58 Z"/>
+      <circle cx="100" cy="98" r="7"/>
+      <path d="M100 58 C100 40 96 24 100 0"/>
+      <path d="M100 138 C100 156 104 172 100 200"/>
+      <path d="M60 98 C42 98 24 102 0 98"/>
+      <path d="M140 98 C158 98 176 94 200 98"/>
+      <path d="M100 34 C93 30 92 22 98 18 C104 22 105 30 100 34 Z"/>
+      <path d="M100 162 C107 166 108 174 102 178 C96 174 95 166 100 162 Z"/>
+      <path d="M36 98 C32 91 24 90 20 96 C24 102 32 103 36 98 Z"/>
+      <path d="M164 98 C168 105 176 106 180 100 C176 94 168 93 164 98 Z"/>
+      <path d="M128 70 C146 52 168 44 186 48 C176 58 160 64 150 62"/>
+      <path d="M72 70 C54 52 32 44 14 48 C24 58 40 64 50 62"/>
+      <path d="M128 126 C146 144 168 152 186 148 C176 138 160 132 150 134"/>
+      <path d="M72 126 C54 144 32 152 14 148 C24 138 40 132 50 134"/>
+    </g>
+    <pattern id="filPat" width="200" height="200" patternUnits="userSpaceOnUse">
+      <use href="#pm" x="-200" y="-200"/><use href="#pm" x="0" y="-200"/><use href="#pm" x="200" y="-200"/>
+      <use href="#pm" x="-200" y="0"/>   <use href="#pm" x="0" y="0"/>   <use href="#pm" x="200" y="0"/>
+      <use href="#pm" x="-200" y="200"/> <use href="#pm" x="0" y="200"/> <use href="#pm" x="200" y="200"/>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#filPat)"/>
+</svg>
+
+<!-- ══════════════ gallery ══════════════ -->
+<div id="gallery">
+  <div class="wrap">
+    <header class="masthead">
+      <span class="burst"></span>
+      <div class="wings">
+        <svg><use href="#rWing"/></svg>
+        <span class="badge">Open all night</span>
+        <svg><use href="#rWing"/></svg>
+      </div>
+      <h1>The <em>Night</em> Gallery</h1>
+      <svg class="rule-orn"><use href="#fRule"/></svg>
+      <p class="sub">Twelve masterpieces, taken down off the wall and cut to pieces.
+        Put one back together.</p>
+    </header>
+
+    <div class="controls">
+      <svg class="orn tl"><use href="#fCorner"/></svg>
+      <svg class="orn tr"><use href="#fCorner"/></svg>
+      <svg class="orn bl"><use href="#fCorner"/></svg>
+      <svg class="orn br"><use href="#fCorner"/></svg>
+      <span class="ctl-label">Pieces</span>
+      <div class="seg" id="segCount"></div>
+      <span class="ctl-label push">Sound</span>
+      <div class="seg"><button id="segSound" aria-pressed="false">Off</button></div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+
+    <p class="foot">
+      Every picture here is an AI-generated tribute, painted after the artist named on the plaque —
+      not a photograph of the original work.<br>
+      Drag pieces together. They click when they fit. Your progress is kept in this browser.
+    </p>
+  </div>
+</div>
+
+<!-- ══════════════ puzzle ══════════════ -->
+<div id="puzzle" class="hide">
+  <div class="hud">
+    <button class="tool" id="bBack">← Gallery</button>
+    <div class="title" id="pTitle">—<span id="pArtist"></span></div>
+    <div class="spacer"></div>
+    <div class="stat"><b id="sPieces">0/0</b><span>Placed</span></div>
+    <div class="stat"><b id="sTime">0:00</b><span>Time</span></div>
+    <button class="tool" id="bGhost" aria-pressed="true">Guide</button>
+    <button class="tool" id="bHint">Hint</button>
+    <button class="tool" id="bSound" aria-pressed="false">♪</button>
+    <button class="tool" id="bReset">Restart</button>
+  </div>
+
+  <div style="position:relative;flex:1;min-height:0;display:flex">
+    <canvas id="cv"></canvas>
+
+    <div class="zoom">
+      <button id="zIn" title="Zoom in">＋</button>
+      <button id="zOut" title="Zoom out">−</button>
+      <button id="zFit" title="Fit everything">⤢</button>
+    </div>
+
+    <button class="ref" id="ref" title="Tap to shrink or enlarge the reference">
+      <img id="refImg" alt="">
+      <svg class="orn tl"><use href="#fCorner"/></svg>
+      <svg class="orn br"><use href="#fCorner"/></svg>
+    </button>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="loader hide" id="loader">
+      <div><svg class="spin"><use href="#rBells"/></svg>Cutting the canvas</div>
+    </div>
+
+    <div class="veil hide" id="doneVeil">
+      <div class="sheet">
+        <svg class="orn tl"><use href="#fCorner"/></svg>
+        <svg class="orn tr"><use href="#fCorner"/></svg>
+        <svg class="spray a"><use href="#rSpray"/></svg>
+        <svg class="spray b"><use href="#rSpray"/></svg>
+        <span class="burst"></span>
+        <svg class="bells"><use href="#rBells"/></svg>
+        <svg class="rule-orn" style="width:180px;height:24px"><use href="#fRule"/></svg>
+        <h2 id="dTitle"></h2>
+        <div class="who" id="dArtist"></div>
+        <p id="dNote"></p>
+        <div class="times">
+          <div><b id="dTime">—</b><span>Your time</span></div>
+          <div><b id="dBest">—</b><span>Best</span></div>
+        </div>
+        <div class="acts">
+          <button class="btn" id="dNext">Next painting</button>
+          <button class="btn ghost" id="dAgain">Play again</button>
+          <button class="btn ghost" id="dHome">Gallery</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ══════════════════════════════════════════════════════════════
+   The Night Gallery — a jigsaw puzzle.
+   Single file. No dependencies, no network, no build step.
+   ══════════════════════════════════════════════════════════════ */
+
+/* Base64 image data is injected here by build.ps1 — see README. */
+const ART = /*__ART__*/{};
+
+const PAINTINGS = [
+  { k:"vangogh",  f:5,  title:"The Starry Night",        artist:"Vincent van Gogh", movement:"Post-Impressionism",
+    note:"A sky that will not hold still, over a village that has gone to bed." },
+  { k:"monet",    f:4,  title:"The Garden at Giverny",   artist:"Claude Monet", movement:"Impressionism",
+    note:"The green bridge, the water lilies, and the haystacks in the field beyond." },
+  { k:"dali",     f:0,  title:"The Persistence of Memory", artist:"Salvador Dalí", movement:"Surrealism",
+    note:"Clocks going soft on a beach where nothing else is in a hurry either." },
+  { k:"picasso",  f:6,  title:"Guernica, in Colour",     artist:"Pablo Picasso", movement:"Cubism",
+    note:"The bull, the lamp and the broken horse — for once, not in grey." },
+  { k:"frida",    f:10, title:"A Wall of Self-Portraits", artist:"Frida Kahlo", movement:"Mexican Modernism",
+    note:"She painted herself more than anyone, because she was the subject she knew best." },
+  { k:"degas",    f:1,  title:"The Dance Class",         artist:"Edgar Degas", movement:"Impressionism",
+    note:"Not the performance — the waiting, the stretching, the boredom before it." },
+  { k:"manet",    f:8,  title:"Music in the Tuileries",  artist:"Édouard Manet", movement:"Early Impressionism",
+    note:"All of Paris out under the trees on a Sunday, and everyone in black." },
+  { k:"warhol",   f:11, title:"Marilyn and the Soup Cans", artist:"Andy Warhol", movement:"Pop Art",
+    note:"The same thing over and over until repetition itself becomes the picture." },
+  { k:"basquiat", f:2,  title:"Crowns and Kings",        artist:"Jean-Michel Basquiat", movement:"Neo-Expressionism",
+    note:"Words crossed out so you look at them harder. That was always the trick." },
+  { k:"haring",   f:7,  title:"Dancing Figures",         artist:"Keith Haring", movement:"Pop Art",
+    note:"Drawn fast, in public, in one line, with everybody watching." },
+  { k:"banksy",   f:9,  title:"Girl with Balloon",       artist:"Banksy", movement:"Street Art",
+    note:"A wet London wall, and the most famous red balloon in the world." },
+  { k:"koons",    f:3,  title:"Balloon Dog",             artist:"Jeff Koons", movement:"Neo-Pop",
+    note:"A ton of mirrored steel pretending to be something you got at a birthday party." },
+];
+
+const SIZES = [
+  { k:"24",  label:"24",  sub:"relaxed",  cols:6,  rows:4  },
+  { k:"54",  label:"54",  sub:"standard", cols:9,  rows:6  },
+  { k:"100", label:"100", sub:"full",     cols:10, rows:10 },
+];
+
+/* ── persistence ─────────────────────────────────────────────── */
+const LS = "night-gallery/v1/";
+const store = {
+  get(k, fb){ try{ const v = localStorage.getItem(LS+k); return v===null ? fb : JSON.parse(v); }catch(e){ return fb; } },
+  set(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(LS+k); }catch(e){} },
+};
+const bestKey = (pk, sk) => `best/${pk}/${sk}`;
+const saveKey = (pk, sk) => `save/${pk}/${sk}`;
+
+let sizeKey = store.get("size", "100");
+if (!SIZES.some(s => s.k === sizeKey)) sizeKey = "100";
+let soundOn = store.get("sound", false) === true;
+const size = () => SIZES.find(s => s.k === sizeKey);
+
+const fmt = ms => {
+  const s = Math.max(0, Math.round(ms/1000));
+  const h = Math.floor(s/3600), m = Math.floor(s%3600/60), q = s%60;
+  return (h ? h+":"+String(m).padStart(2,"0") : m) + ":" + String(q).padStart(2,"0");
+};
+
+/* ── sound (synthesised; nothing to load) ────────────────────── */
+let actx = null;
+function beep(freq, dur, type, vol){
+  if (!soundOn) return;
+  try{
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, actx.currentTime);
+    g.gain.linearRampToValueAtTime(vol || .05, actx.currentTime + .008);
+    g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + dur + .02);
+  }catch(e){}
+}
+const sndJoin  = () => beep(660, .09, "triangle", .045);
+const sndLock  = () => { beep(392, .13, "sine", .06); setTimeout(()=>beep(587,.16,"sine",.045), 55); };
+const sndDone  = () => [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.6,"sine",.05), i*140));
+
+/* ══════════════ gallery screen ══════════════ */
+const $ = id => document.getElementById(id);
+const galleryEl = $("gallery"), puzzleEl = $("puzzle");
+
+function buildSizeSeg(){
+  $("segCount").innerHTML = SIZES.map(s =>
+    `<button data-size="${s.k}" aria-pressed="${s.k===sizeKey}">${s.label}<small>${s.sub}</small></button>`
+  ).join("");
+  $("segCount").querySelectorAll("button").forEach(b => b.onclick = () => {
+    sizeKey = b.dataset.size; store.set("size", sizeKey);
+    buildSizeSeg(); buildGrid();
+  });
+}
+
+function buildGrid(){
+  const g = $("grid");
+  g.innerHTML = PAINTINGS.map(p => `
+    <button class="card" data-k="${p.k}">
+      <div class="frame" style="--glow:${ART.glow[p.f]}">
+        <span class="lamp"></span>
+        <img src="${ART.img[p.f]}" alt="${p.title}, after ${p.artist}">
+        <svg class="orn tr"><use href="#fCorner"/></svg>
+        <svg class="orn bl"><use href="#fCorner"/></svg>
+        <svg class="spray a"><use href="#rSpray"/></svg>
+        <svg class="spray b"><use href="#rSpray"/></svg>
+      </div>
+      <div class="plaque">
+        <div class="t">${p.title}</div>
+        <div class="a">${p.artist}</div>
+        <svg class="sprig"><use href="#fSprig"/></svg>
+        <span class="badge rose m">${p.movement}</span>
+        <div class="status" data-status="${p.k}"></div>
+      </div>
+    </button>`).join("");
+  g.querySelectorAll(".card").forEach(c => c.onclick = () => openPuzzle(c.dataset.k));
+  refreshStatuses();
+}
+
+function refreshStatuses(){
+  const total = size().cols * size().rows;
+  PAINTINGS.forEach(p => {
+    const el = document.querySelector(`[data-status="${p.k}"]`);
+    if (!el) return;
+    const best = store.get(bestKey(p.k, sizeKey), null);
+    const sv   = store.get(saveKey(p.k, sizeKey), null);
+    el.className = "status";
+    /* A board in progress outranks a past win: once solved, the card used to
+       say "Solved" forever and gave no hint that a half-built one was waiting. */
+    if (sv && sv.done > 0 && sv.done < total){
+      const pct = Math.round(sv.done / total * 100);
+      el.innerHTML = `<span>${sv.done}/${total}</span><span class="bar"><i style="width:${pct}%"></i></span>`
+                   + (best ? `<span style="opacity:.6">best ${fmt(best)}</span>` : "");
+    } else if (best){
+      el.classList.add("done");
+      el.innerHTML = `<span class="dot"></span>Solved in ${fmt(best)}`;
+    } else {
+      el.innerHTML = `<span style="opacity:.55">${total} pieces</span>`;
+    }
+  });
+}
+
+$("segSound").onclick = function(){
+  soundOn = !soundOn; store.set("sound", soundOn);
+  this.setAttribute("aria-pressed", soundOn); this.textContent = soundOn ? "On" : "Off";
+  $("bSound").setAttribute("aria-pressed", soundOn);
+  if (soundOn) sndJoin();
+};
+$("segSound").setAttribute("aria-pressed", soundOn);
+$("segSound").textContent = soundOn ? "On" : "Off";
+
+/* ══════════════════════════════════════════════════════════════
+   The puzzle
+   ══════════════════════════════════════════════════════════════ */
+const cv = $("cv"), ctx = cv.getContext("2d");
+
+const BW = 1100;                       // board width in world units
+let   BH = 614;                        // board height, from the image aspect
+let board = { x:0, y:0, w:BW, h:BH };
+let world = { w:0, h:0 };
+
+let P = null;                          // the painting being played
+let COLS = 10, ROWS = 10, PW = 0, PH = 0, MARGIN = 0, SNAP = 0;
+let pieces = [], groups = new Map(), zorder = [], gid = 0;
+let srcCanvas = null;
+let placedCount = 0, running = false, finished = false;
+let t0 = 0, elapsed = 0;
+let ghost = true, dissolve = 0;
+
+let view = { s:1, x:0, y:0 };
+let drag = null, pan = null, pinch = null;
+let needsDraw = true;
+
+/* ── piece geometry ──────────────────────────────────────────── */
+/* One edge of a piece, drawn from A to B. `s` is 0 for a straight
+   border edge, or ±1 for a knob pointing out of / into the piece.
+   Everything is built off `M`, the shorter side of a piece, so knobs
+   stay the same size on both the tall and the wide edges.          */
+function edge(c, ax, ay, bx, by, s, M){
+  if (!s){ c.lineTo(bx, by); return; }
+  const dx = bx-ax, dy = by-ay, L = Math.hypot(dx, dy);
+  const ux = dx/L, uy = dy/L;          // along the edge
+  const vx = -uy*s, vy = ux*s;         // across it, in the knob's direction
+  const p = (u, v) => [ax + ux*u + vx*v, ay + uy*u + vy*v];
+  const mid = L/2, n = M*0.115, h = M*0.26;   // neck half-width, knob height
+
+  c.lineTo(...p(mid - n*1.7, 0));
+  c.bezierCurveTo(...p(mid - n*1.3, h*.06), ...p(mid - n*1.9, h*.62), ...p(mid - n*0.75, h*.62));
+  c.bezierCurveTo(...p(mid - n*1.55, h*1.35), ...p(mid + n*1.55, h*1.35), ...p(mid + n*0.75, h*.62));
+  c.bezierCurveTo(...p(mid + n*1.9, h*.62), ...p(mid + n*1.3, h*.06), ...p(mid + n*1.7, 0));
+  c.lineTo(bx, by);
+}
+
+function piecePath(c, ox, oy, w, h, e, M){
+  c.beginPath();
+  c.moveTo(ox, oy);
+  edge(c, ox,     oy,     ox+w, oy,     e.t, M);   // clockwise from the top-left
+  edge(c, ox+w,   oy,     ox+w, oy+h,   e.r, M);
+  edge(c, ox+w,   oy+h,   ox,   oy+h,   e.b, M);
+  edge(c, ox,     oy+h,   ox,   oy,     e.l, M);
+  c.closePath();
+}
+
+/* ── cutting the picture up ──────────────────────────────────── */
+function cut(){
+  const M = Math.min(PW, PH);
+  MARGIN = Math.ceil(M * 0.40);
+  SNAP   = M * 0.30;
+
+  /* Every internal seam gets one random direction, shared by the two
+     pieces that meet along it — with the sign flipped for the second,
+     since it walks that seam the other way round. */
+  const vSeam = [], hSeam = [];
+  for (let r = 0; r < ROWS; r++){ vSeam[r] = []; for (let c = 0; c < COLS-1; c++) vSeam[r][c] = Math.random() < .5 ? 1 : -1; }
+  for (let r = 0; r < ROWS-1; r++){ hSeam[r] = []; for (let c = 0; c < COLS; c++) hSeam[r][c] = Math.random() < .5 ? 1 : -1; }
+
+  pieces = []; groups = new Map(); zorder = []; gid = 0;
+  const cw = Math.ceil(PW) + MARGIN*2, ch = Math.ceil(PH) + MARGIN*2;
+
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+    const e = {
+      t: r === 0        ? 0 :  hSeam[r-1][c],
+      b: r === ROWS-1   ? 0 : -hSeam[r][c],
+      l: c === 0        ? 0 :  vSeam[r][c-1],
+      r: c === COLS-1   ? 0 : -vSeam[r][c],
+    };
+    const cnv = document.createElement("canvas");
+    cnv.width = cw; cnv.height = ch;
+    const g = cnv.getContext("2d");
+
+    g.save();
+    piecePath(g, MARGIN, MARGIN, PW, PH, e, M);
+    g.clip();
+    g.drawImage(srcCanvas, MARGIN - c*PW, MARGIN - r*PH);
+    /* a lit top-left lip and a shaded bottom-right one: cardboard thickness */
+    g.lineWidth = 3;
+    g.strokeStyle = "rgba(241,233,218,.22)";
+    g.stroke();
+    g.translate(1.6, 1.6);
+    g.strokeStyle = "rgba(0,0,0,.32)";
+    g.stroke();
+    g.restore();
+
+    piecePath(g, MARGIN, MARGIN, PW, PH, e, M);
+    g.lineWidth = 1;
+    g.strokeStyle = "rgba(0,0,0,.62)";
+    g.stroke();
+
+    /* A per-pixel mask, so clicking a pile picks the piece actually
+       under the cursor rather than the one with the nearest box. */
+    const data = g.getImageData(0, 0, cw, ch).data;
+    const mask = new Uint8Array(cw*ch);
+    for (let i = 0, n = cw*ch; i < n; i++) mask[i] = data[i*4+3] > 128 ? 1 : 0;
+
+    const id = gid++;
+    const pc = { i: pieces.length, c, r, x:0, y:0, cvs: cnv, mask, mw: cw, mh: ch, g: id };
+    pieces.push(pc);
+    groups.set(id, { id, members:[pc.i], fixed:false });
+    zorder.push(id);
+  }
+}
+
+const homeX = p => board.x + p.c * PW;
+const homeY = p => board.y + p.r * PH;
+
+function scatter(){
+  /* Deal the pieces round the strips of table beside the board, one strip
+     after another, so they never all land in one corner. Overlap is fine —
+     that is what a pile looks like. */
+  let strips = bands(PW + MARGIN*1.5, PH + MARGIN*1.5);
+  if (!strips.length) strips = [{ x:0, y:0, w:world.w, h:world.h }];   // a table with no margins
+
+  const order = pieces.map(p => p.i);
+  for (let i = order.length-1; i > 0; i--){
+    const j = Math.floor(Math.random()*(i+1)); [order[i], order[j]] = [order[j], order[i]];
+  }
+  order.forEach((pi, n) => {
+    const b = strips[n % strips.length];
+    const p = pieces[pi];
+    p.x = b.x + Math.random() * Math.max(1, b.w - PW);
+    p.y = b.y + Math.random() * Math.max(1, b.h - PH);
+  });
+  zorder = order.map(i => pieces[i].g);
+}
+
+/* ── opening a painting ──────────────────────────────────────── */
+function openPuzzle(key){
+  P = PAINTINGS.find(p => p.k === key);
+  const sz = size();
+  COLS = sz.cols; ROWS = sz.rows;
+
+  galleryEl.classList.add("hide");
+  puzzleEl.classList.remove("hide");
+  $("loader").classList.remove("hide");
+  $("doneVeil").classList.add("hide");
+  $("pTitle").firstChild.nodeValue = P.title;
+  $("pArtist").textContent = P.artist;
+  $("refImg").src = ART.img[P.f];
+  document.title = P.title + " — The Night Gallery";
+
+  /* Let the loader paint one frame before the cutting blocks the thread. */
+  setTimeout(() => start(), 40);
+}
+
+function start(){
+  /* Nothing from the previous painting may survive into this one — in
+     particular the autosave timer must never write the old board under the
+     new painting's key while the image is still decoding. */
+  running = false; finished = false; pieces = []; groups = new Map(); zorder = [];
+  $("loader").classList.remove("hide");
+
+  const img = new Image();
+  img.src = ART.img[P.f];
+  const go = () => {
+    BH = Math.round(BW * img.naturalHeight / img.naturalWidth) || 614;
+    board = { w:BW, h:BH, x:0, y:0 };
+    PW = BW / COLS; PH = BH / ROWS;
+
+    srcCanvas = document.createElement("canvas");
+    srcCanvas.width = BW; srcCanvas.height = BH;
+    srcCanvas.getContext("2d").drawImage(img, 0, 0, BW, BH);
+
+    /* The table is cut to the shape of the screen. A fixed landscape table on
+       a portrait phone wasted two thirds of the height and left the pieces at
+       23px across; matching the aspect gets them to 33px on the same phone and
+       to 73px on a desktop, with the same amount of room to pile them in. */
+    if (!cv.cssW) resize();
+    const area = 2.7 * BW * BH;                       // room for the board and the piles
+    const ar = Math.max(0.35, Math.min(3.2, (cv.cssW || 1200) / (cv.cssH || 700)));
+    let ww = Math.sqrt(area * ar), wh = ww / ar;
+    if (ww < BW * 1.10){ ww = BW * 1.10; wh = ww / ar; }   // never narrower than the board
+    if (wh < BH * 1.10){ wh = BH * 1.10; ww = wh * ar; }
+    world = { w: Math.round(ww), h: Math.round(wh) };
+    board.x = (world.w - BW)/2; board.y = (world.h - BH)/2;
+
+    cut();
+
+    const saved = store.get(saveKey(P.k, sizeKey), null);
+    if (saved && restore(saved)) { /* picked up where she left off */ }
+    else { scatter(); elapsed = 0; }
+
+    placedCount = pieces.filter(p => groups.get(p.g).fixed).length;
+    finished = placedCount === pieces.length;
+    if (finished){ elapsed = 0; scatter(); placedCount = 0; }   // a finished save starts fresh
+    dissolve = 0;
+    t0 = performance.now(); running = true;
+    fit(); updateHud(); needsDraw = true;
+    $("loader").classList.add("hide");
+  };
+  if (img.complete && img.naturalWidth) go(); else img.onload = go;
+}
+
+function restore(s){
+  if (!s || s.cols !== COLS || s.rows !== ROWS || !Array.isArray(s.p) || s.p.length !== pieces.length) return false;
+
+  /* Check the whole file before touching a single piece. A restore that gives
+     up halfway leaves the board in a state no code below could make sense of. */
+  for (const row of s.p){
+    if (!Array.isArray(row) || row.length < 3) return false;
+    const [x, y, og] = row;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(og)) return false;
+    if (Math.abs(x) > 1e5 || Math.abs(y) > 1e5) return false;
+  }
+
+  /* The table is cut to the shape of the screen, so a board saved on a phone
+     and reopened on a laptop lands in a different-sized world. Everything is
+     shifted by however far the board itself moved, which keeps the player's
+     piles exactly where they left them relative to the picture. */
+  const dx = Number.isFinite(s.bx) ? board.x - s.bx : 0;
+  const dy = Number.isFinite(s.by) ? board.y - s.by : 0;
+
+  const byOld = new Map();
+  pieces.forEach((p, i) => {
+    const [x, y, og, fx] = s.p[i];
+    p.x = x + dx; p.y = y + dy;
+    if (!byOld.has(og)) byOld.set(og, { id: p.g, members: [], fixed: !!fx });
+    const grp = byOld.get(og);
+    grp.members.push(p.i);
+    p.g = grp.id;
+  });
+
+  groups = new Map(); zorder = [];
+  byOld.forEach(g => { groups.set(g.id, g); if (!g.fixed) zorder.push(g.id); });
+  /* Fixed groups are pinned at their true home, whatever the file said.
+     Loose ones are nudged back onto the table if the new world is smaller. */
+  const reshaped = dx !== 0 || dy !== 0;
+  groups.forEach(g => {
+    if (g.fixed){ g.members.forEach(i => { pieces[i].x = homeX(pieces[i]); pieces[i].y = homeY(pieces[i]); }); return; }
+    /* Clamp first: a group that starts off the left edge is not yet over the
+       picture, but it will be the moment it is pulled back onto the table.
+       Only when the table changed shape, though — a pile the player parked on
+       the board on purpose has every right to stay there. */
+    clampGroup(g);
+    if (reshaped && overlapsBoard(g)) shoveOffBoard(g);
+  });
+  elapsed = typeof s.t === "number" && s.t >= 0 ? s.t : 0;
+  return true;
+}
+
+/* the four strips of table around the board, minus any too small to hold a
+   piece of the given size — the same strips scatter() deals into */
+function bands(w, h){
+  return [
+    { x:0,               y:0,                 w:world.w,                   h:board.y },
+    { x:0,               y:board.y+board.h,   w:world.w,                   h:world.h-board.y-board.h },
+    { x:0,               y:board.y,           w:board.x,                   h:board.h },
+    { x:board.x+board.w, y:board.y,           w:world.w-board.x-board.w,   h:board.h },
+  ].filter(b => b.w >= w && b.h >= h);
+}
+
+function groupBox(g){
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const i of g.members){
+    const p = pieces[i];
+    x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y);
+    x1 = Math.max(x1, p.x + PW); y1 = Math.max(y1, p.y + PH);
+  }
+  return { x0, y0, w: x1-x0, h: y1-y0 };
+}
+
+const overlapsBoard = g => {
+  const b = groupBox(g);
+  return b.x0 < board.x+board.w && b.x0+b.w > board.x && b.y0 < board.y+board.h && b.y0+b.h > board.y;
+};
+
+/* Moves a loose group off the picture and into whichever strip has room.
+   Used when a board saved on one screen shape is reopened on another: the
+   piles that used to sit beside the board would otherwise land on top of it. */
+function shoveOffBoard(g){
+  const b = groupBox(g);
+  const fits = bands(b.w, b.h);
+  if (!fits.length) return;                       // a big assembled chunk simply stays
+  /* Picked at random in proportion to area, not simply the biggest — always
+     choosing the biggest would stack every displaced pile in one strip. */
+  let roll = Math.random() * fits.reduce((t, b) => t + b.w*b.h, 0);
+  let band = fits[fits.length-1];
+  for (const b of fits){ roll -= b.w*b.h; if (roll <= 0){ band = b; break; } }
+  const nx = band.x + Math.random() * (band.w - b.w);
+  const ny = band.y + Math.random() * (band.h - b.h);
+  moveGroup(g, nx - b.x0, ny - b.y0);
+}
+
+/* keeps a loose group on the table, moving it as one rigid thing */
+function clampGroup(g){
+  let minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity;
+  for (const i of g.members){
+    const p = pieces[i];
+    minx = Math.min(minx, p.x); miny = Math.min(miny, p.y);
+    maxx = Math.max(maxx, p.x + PW); maxy = Math.max(maxy, p.y + PH);
+  }
+  let dx = 0, dy = 0;
+  if (minx < 0) dx = -minx; else if (maxx > world.w) dx = world.w - maxx;
+  if (miny < 0) dy = -miny; else if (maxy > world.h) dy = world.h - maxy;
+  if (dx || dy) moveGroup(g, dx, dy);
+}
+
+function save(){
+  if (!P || finished) return;
+  store.set(saveKey(P.k, sizeKey), {
+    cols: COLS, rows: ROWS, t: elapsed + (running ? performance.now()-t0 : 0),
+    done: placedCount, bx: Math.round(board.x), by: Math.round(board.y),
+    p: pieces.map(p => [Math.round(p.x*10)/10, Math.round(p.y*10)/10, p.g, groups.get(p.g).fixed ? 1 : 0]),
+  });
+}
+
+/* ── camera ──────────────────────────────────────────────────── */
+function resize(){
+  /* Measured from the holder, never from the canvas itself — see the note on
+     the canvas rule above. The canvas is then told its CSS size outright. */
+  const r = cv.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.style.width  = r.width  + "px";
+  cv.style.height = r.height + "px";
+  cv.width  = Math.max(1, Math.round(r.width  * dpr));
+  cv.height = Math.max(1, Math.round(r.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cv.cssW = r.width; cv.cssH = r.height;
+  needsDraw = true;
+}
+function fit(){
+  if (!cv.cssW) resize();
+  view.s = Math.min(cv.cssW / (world.w*1.02), cv.cssH / (world.h*1.02));
+  view.x = (cv.cssW - world.w*view.s)/2;
+  view.y = (cv.cssH - world.h*view.s)/2;
+  needsDraw = true;
+}
+function zoomAt(sx, sy, factor){
+  const ns = Math.max(0.08, Math.min(3.2, view.s * factor));
+  const k = ns / view.s;
+  view.x = sx - (sx - view.x) * k;
+  view.y = sy - (sy - view.y) * k;
+  view.s = ns; needsDraw = true;
+}
+const toWorld = (sx, sy) => ({ x: (sx - view.x)/view.s, y: (sy - view.y)/view.s });
+
+/* ── drawing ─────────────────────────────────────────────────── */
+
+/* The table is papered in the same filigree as the gallery wall. Rather than
+   redraw the motif in canvas commands, the live <g id="pm"> is serialised to
+   an SVG image and handed to createPattern — one ornament, one source. */
+let tablePat = null;
+(function buildTablePattern(){
+  const pm = document.getElementById("pm");
+  if (!pm) return;
+  const inner = new XMLSerializer().serializeToString(pm).replace(/currentColor/g, "#E88DA0");
+  let stamps = "";
+  for (const x of [-200, 0, 200]) for (const y of [-200, 0, 200])
+    stamps += `<use href="#pm" xlink:href="#pm" x="${x}" y="${y}"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" `
+            + `width="200" height="200" viewBox="0 0 200 200"><defs>${inner}</defs>${stamps}</svg>`;
+  const img = new Image();
+  img.onload = () => { try{ tablePat = ctx.createPattern(img, "repeat"); needsDraw = true; }catch(e){} };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+})();
+
+/* a scroll at one corner of the board, in world units */
+function boardCorner(x, y, sx, sy){
+  const u = Math.min(board.w, board.h) * 0.075;
+  ctx.beginPath();
+  ctx.moveTo(x + sx*u*1.9, y);
+  ctx.bezierCurveTo(x + sx*u*0.7, y, x, y + sy*u*0.7, x, y + sy*u*1.9);
+  ctx.moveTo(x + sx*u*1.9, y + sy*u*0.34);
+  ctx.bezierCurveTo(x + sx*u*0.9, y + sy*u*0.34, x + sx*u*0.34, y + sy*u*0.9, x + sx*u*0.34, y + sy*u*1.9);
+  ctx.moveTo(x + sx*u*1.9, y + sy*u*0.34);
+  ctx.bezierCurveTo(x + sx*u*2.5, y + sy*u*0.34, x + sx*u*2.7, y + sy*u*1.0, x + sx*u*2.2, y + sy*u*1.1);
+  ctx.moveTo(x + sx*u*0.34, y + sy*u*1.9);
+  ctx.bezierCurveTo(x + sx*u*0.34, y + sy*u*2.5, x + sx*u*1.0, y + sy*u*2.7, x + sx*u*1.1, y + sy*u*2.2);
+  ctx.stroke();
+}
+
+function draw(){
+  const W = cv.cssW, H = cv.cssH;
+  ctx.save();
+  ctx.fillStyle = "#100E13"; ctx.fillRect(0, 0, W, H);
+  if (tablePat){
+    ctx.save(); ctx.globalAlpha = .05; ctx.fillStyle = tablePat; ctx.fillRect(0, 0, W, H); ctx.restore();
+  }
+  const vg = ctx.createRadialGradient(W/2, H*0.42, Math.min(W,H)*0.15, W/2, H*0.5, Math.max(W,H)*0.78);
+  vg.addColorStop(0, "rgba(255,240,205,.05)"); vg.addColorStop(1, "rgba(0,0,0,.6)");
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+
+  ctx.translate(view.x, view.y); ctx.scale(view.s, view.s);
+
+  /* The sunburst. Forty-four tapered rays out of the middle of the board,
+     drawn under everything, then covered by the board itself — so what you
+     see is a halo around the picture, the way the reference does it. */
+  const cx = board.x + board.w/2, cy = board.y + board.h/2;
+  const R = Math.hypot(world.w, world.h) * 0.62;
+  ctx.save();
+  ctx.globalAlpha = .18; ctx.fillStyle = "#E8862B";
+  for (let i = 0; i < 44; i++){
+    const a = (i / 44) * Math.PI * 2, half = Math.PI / 44 * 0.46;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(a-half)*R, cy + Math.sin(a-half)*R);
+    ctx.lineTo(cx + Math.cos(a+half)*R, cy + Math.sin(a+half)*R);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+
+  /* the empty board, ruled twice in amber with a scroll at each corner */
+  ctx.fillStyle = "rgba(0,0,0,.62)";
+  ctx.fillRect(board.x, board.y, board.w, board.h);
+  if (ghost && srcCanvas){
+    ctx.save(); ctx.globalAlpha = .13;
+    ctx.drawImage(srcCanvas, board.x, board.y, board.w, board.h);
+    ctx.restore();
+  }
+  const hair = 1.4/view.s, gap = 7/view.s;
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(232,134,43,.34)"; ctx.lineWidth = hair;
+  ctx.strokeRect(board.x, board.y, board.w, board.h);
+  ctx.strokeStyle = "rgba(232,134,43,.16)"; ctx.lineWidth = hair*0.8;
+  ctx.strokeRect(board.x - gap, board.y - gap, board.w + gap*2, board.h + gap*2);
+  ctx.strokeStyle = "rgba(232,134,43,.46)"; ctx.lineWidth = hair;
+  boardCorner(board.x,           board.y,            1,  1);
+  boardCorner(board.x+board.w,   board.y,           -1,  1);
+  boardCorner(board.x,           board.y+board.h,    1, -1);
+  boardCorner(board.x+board.w,   board.y+board.h,   -1, -1);
+
+  /* placed pieces first, then loose ones bottom-to-top */
+  for (const p of pieces) if (groups.get(p.g).fixed) ctx.drawImage(p.cvs, p.x - MARGIN, p.y - MARGIN);
+  for (const id of zorder){
+    const g = groups.get(id); if (!g || g.fixed) continue;
+    const lifted = drag && drag.gid === id;
+    if (lifted){
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,.72)";
+      ctx.shadowBlur = 26/view.s; ctx.shadowOffsetY = 10/view.s;
+    }
+    for (const i of g.members){ const p = pieces[i]; ctx.drawImage(p.cvs, p.x - MARGIN, p.y - MARGIN); }
+    if (lifted) ctx.restore();
+  }
+
+  /* the seams melt away once the last piece is in */
+  if (dissolve > 0 && srcCanvas){
+    ctx.save(); ctx.globalAlpha = Math.min(1, dissolve);
+    ctx.drawImage(srcCanvas, board.x, board.y, board.w, board.h);
+    ctx.restore();
+    const glow = 26 * Math.min(1, dissolve);
+    ctx.save();
+    ctx.shadowColor = "rgba(200,168,90,.85)"; ctx.shadowBlur = glow;
+    ctx.strokeStyle = "rgba(200,168,90," + (.35 + .5*Math.min(1,dissolve)) + ")";
+    ctx.lineWidth = 3/view.s;
+    ctx.strokeRect(board.x, board.y, board.w, board.h);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function loop(){
+  if (dissolve > 0 && dissolve < 1){ dissolve = Math.min(1, dissolve + 0.016); needsDraw = true; }
+  if (needsDraw){ draw(); needsDraw = false; }
+  if (running && !finished) tick();
+  requestAnimationFrame(loop);
+}
+let lastShown = -1;
+function tick(){
+  const t = Math.round((elapsed + performance.now() - t0)/1000);
+  if (t !== lastShown){ lastShown = t; $("sTime").textContent = fmt(t*1000); }
+}
+function updateHud(){
+  $("sPieces").textContent = placedCount + "/" + pieces.length;
+  $("sTime").textContent = fmt(elapsed + (running ? performance.now()-t0 : 0));
+}
+
+/* ── picking ─────────────────────────────────────────────────── */
+function pieceAt(wx, wy){
+  for (let z = zorder.length-1; z >= 0; z--){
+    const g = groups.get(zorder[z]); if (!g || g.fixed) continue;
+    for (const i of g.members){
+      const p = pieces[i];
+      const lx = Math.floor(wx - (p.x - MARGIN)), ly = Math.floor(wy - (p.y - MARGIN));
+      if (lx < 0 || ly < 0 || lx >= p.mw || ly >= p.mh) continue;
+      if (p.mask[ly*p.mw + lx]) return p;
+    }
+  }
+  return null;
+}
+
+/* ── snapping ────────────────────────────────────────────────── */
+function moveGroup(g, dx, dy){ for (const i of g.members) { pieces[i].x += dx; pieces[i].y += dy; } }
+
+function tryDrop(gidDropped){
+  let g = groups.get(gidDropped);
+  if (!g || g.fixed) return;
+
+  /* onto the board: the group is rigid, so one piece landing home lands them all */
+  let best = null;
+  for (const i of g.members){
+    const p = pieces[i];
+    const d = Math.hypot(p.x - homeX(p), p.y - homeY(p));
+    if (d < SNAP && (!best || d < best.d)) best = { d, dx: homeX(p)-p.x, dy: homeY(p)-p.y };
+  }
+  if (best){
+    moveGroup(g, best.dx, best.dy);
+    lockGroup(g);
+    return;
+  }
+
+  /* or onto a neighbour, possibly several in one drop */
+  let merged = false, guard = 0;
+  for (;;){
+    if (++guard > 40) break;
+    let hit = null;
+    for (const i of g.members){
+      const p = pieces[i];
+      const around = [[1,0],[-1,0],[0,1],[0,-1]];
+      for (const [dc, dr] of around){
+        const nc = p.c + dc, nr = p.r + dr;
+        if (nc < 0 || nr < 0 || nc >= COLS || nr >= ROWS) continue;
+        const n = pieces[nr*COLS + nc];
+        if (n.g === p.g) continue;
+        const ng = groups.get(n.g);
+        if (!ng || ng.fixed) continue;                 // a fixed neighbour means the board snap above
+        const ex = p.x + dc*PW, ey = p.y + dr*PH;      // where the neighbour ought to be
+        const d = Math.hypot(n.x - ex, n.y - ey);
+        if (d < SNAP && (!hit || d < hit.d)) hit = { d, ng, dx: n.x - ex, dy: n.y - ey };
+      }
+    }
+    if (!hit) break;
+    moveGroup(g, hit.dx, hit.dy);                      // the dropped group yields to the one on the table
+    for (const i of hit.ng.members){ pieces[i].g = g.id; g.members.push(i); }
+    groups.delete(hit.ng.id);
+    zorder = zorder.filter(z => z !== hit.ng.id);
+    merged = true;
+  }
+  if (merged){
+    sndJoin(); flash(g.members.length + " pieces joined");
+    /* the bigger group may now reach the board */
+    for (const i of g.members){
+      const p = pieces[i];
+      if (Math.hypot(p.x - homeX(p), p.y - homeY(p)) < SNAP){
+        moveGroup(g, homeX(p)-p.x, homeY(p)-p.y); lockGroup(g); return;
+      }
+    }
+    save();
+  }
+}
+
+function lockGroup(g){
+  g.fixed = true;
+  zorder = zorder.filter(z => z !== g.id);
+  placedCount += g.members.length;
+  sndLock();
+  updateHud(); needsDraw = true;
+  flash(g.members.length > 1 ? g.members.length + " pieces placed" : "");
+  save();
+  if (placedCount >= pieces.length) win();
+}
+
+let toastT = 0;
+function flash(msg){
+  if (!msg) return;
+  const t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 1400);
+}
+
+function win(){
+  finished = true; running = false;
+  const ms = elapsed + (performance.now() - t0);
+  elapsed = ms;
+  dissolve = 0.001; needsDraw = true;
+  sndDone();
+  store.del(saveKey(P.k, sizeKey));
+  const prev = store.get(bestKey(P.k, sizeKey), null);
+  const best = (prev === null || ms < prev) ? ms : prev;
+  store.set(bestKey(P.k, sizeKey), best);
+
+  setTimeout(() => {
+    $("dTitle").textContent  = P.title;
+    $("dArtist").textContent = P.artist + " · " + P.movement;
+    $("dNote").textContent   = P.note;
+    $("dTime").textContent   = fmt(ms);
+    $("dBest").textContent   = fmt(best) + (best === ms && prev !== null ? " ★" : "");
+    $("doneVeil").classList.remove("hide");
+  }, 1500);
+}
+
+/* ── pointer handling ────────────────────────────────────────── */
+const pts = new Map();
+cv.addEventListener("pointerdown", e => {
+  try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+  pts.set(e.pointerId, { x:e.clientX, y:e.clientY });
+  const r = cv.getBoundingClientRect();
+
+  if (pts.size === 2){                      // two fingers: pinch and pan, never drag
+    drag = null; pan = null;
+    const [a, b] = [...pts.values()];
+    pinch = { d: Math.hypot(a.x-b.x, a.y-b.y), cx: (a.x+b.x)/2 - r.left, cy: (a.y+b.y)/2 - r.top };
+    return;
+  }
+  if (finished) return;
+
+  const w = toWorld(e.clientX - r.left, e.clientY - r.top);
+  const p = pieceAt(w.x, w.y);
+  if (p){
+    const g = groups.get(p.g);
+    zorder = zorder.filter(z => z !== g.id); zorder.push(g.id);
+    drag = { gid: g.id, ox: w.x, oy: w.y, moved: false };
+    cv.classList.add("grabbing");
+  } else {
+    pan = { x: e.clientX, y: e.clientY };
+    cv.classList.add("grabbing");
+  }
+  needsDraw = true;
+});
+
+cv.addEventListener("pointermove", e => {
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, { x:e.clientX, y:e.clientY });
+  const r = cv.getBoundingClientRect();
+
+  if (pinch && pts.size >= 2){
+    const [a, b] = [...pts.values()];
+    const d = Math.hypot(a.x-b.x, a.y-b.y);
+    const cx = (a.x+b.x)/2 - r.left, cy = (a.y+b.y)/2 - r.top;
+    if (pinch.d > 4) zoomAt(cx, cy, d / pinch.d);
+    view.x += cx - pinch.cx; view.y += cy - pinch.cy;
+    pinch = { d, cx, cy }; needsDraw = true;
+    return;
+  }
+  if (drag){
+    const w = toWorld(e.clientX - r.left, e.clientY - r.top);
+    const g = groups.get(drag.gid);
+    if (g){ moveGroup(g, w.x - drag.ox, w.y - drag.oy); drag.ox = w.x; drag.oy = w.y; drag.moved = true; }
+    needsDraw = true;
+  } else if (pan){
+    view.x += e.clientX - pan.x; view.y += e.clientY - pan.y;
+    pan = { x: e.clientX, y: e.clientY }; needsDraw = true;
+  }
+});
+
+function endPointer(e){
+  pts.delete(e.pointerId);
+  if (pts.size < 2) pinch = null;
+  if (drag){
+    if (drag.moved) tryDrop(drag.gid);
+    drag = null; needsDraw = true;
+  }
+  pan = null;
+  cv.classList.remove("grabbing");
+}
+cv.addEventListener("pointerup", endPointer);
+cv.addEventListener("pointercancel", endPointer);
+cv.addEventListener("lostpointercapture", endPointer);
+
+cv.addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = cv.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.14 : 1/1.14);
+}, { passive:false });
+
+/* ── buttons ─────────────────────────────────────────────────── */
+$("zIn").onclick  = () => zoomAt(cv.cssW/2, cv.cssH/2, 1.25);
+$("zOut").onclick = () => zoomAt(cv.cssW/2, cv.cssH/2, 1/1.25);
+$("zFit").onclick = fit;
+
+$("bGhost").onclick = function(){
+  ghost = !ghost; this.setAttribute("aria-pressed", ghost); needsDraw = true;
+};
+$("bSound").onclick = function(){
+  soundOn = !soundOn; store.set("sound", soundOn);
+  this.setAttribute("aria-pressed", soundOn);
+  $("segSound").setAttribute("aria-pressed", soundOn);
+  $("segSound").textContent = soundOn ? "On" : "Off";
+  if (soundOn) sndJoin();
+};
+$("bHint").onclick = () => {
+  if (finished) return;
+  const loose = pieces.filter(p => !groups.get(p.g).fixed);
+  if (!loose.length) return;
+  /* Prefer a lone piece: flying a whole assembled group home feels like cheating. */
+  const singles = loose.filter(p => groups.get(p.g).members.length === 1);
+  const pool = singles.length ? singles : loose;
+  const p = pool[Math.floor(Math.random()*pool.length)];
+  const g = groups.get(p.g);
+  moveGroup(g, homeX(p)-p.x, homeY(p)-p.y);
+  lockGroup(g);
+};
+$("bReset").onclick = () => {
+  if (!confirm("Start this painting again from scratch?")) return;
+  store.del(saveKey(P.k, sizeKey));
+  start();
+};
+$("bBack").onclick = leave;
+$("ref").onclick = function(){ this.classList.toggle("small"); };
+
+function leave(){
+  save(); running = false;
+  puzzleEl.classList.add("hide"); galleryEl.classList.remove("hide");
+  document.title = "The Night Gallery — Jigsaw";
+  buildSizeSeg(); buildGrid();
+}
+$("dHome").onclick  = leave;
+$("dAgain").onclick = () => { $("doneVeil").classList.add("hide"); start(); };
+$("dNext").onclick  = () => {
+  const i = PAINTINGS.findIndex(p => p.k === P.k);
+  $("doneVeil").classList.add("hide");
+  openPuzzle(PAINTINGS[(i+1) % PAINTINGS.length].k);
+};
+
+document.addEventListener("keydown", e => {
+  if (puzzleEl.classList.contains("hide")) return;
+  const k = e.key.toLowerCase();
+  if (k === "escape") leave();
+  else if (k === "g") $("bGhost").click();
+  else if (k === "h") $("bHint").click();
+  else if (k === "m") $("bSound").click();
+  else if (k === "f") fit();
+});
+
+/* keep time honest when the tab is not being looked at, and never lose a board */
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden){
+    if (running){ elapsed += performance.now() - t0; running = false; save(); }
+  } else if (P && !finished && !puzzleEl.classList.contains("hide")){
+    t0 = performance.now(); running = true;
+  }
+});
+window.addEventListener("beforeunload", save);
+window.addEventListener("resize", () => { resize(); });
+setInterval(() => { if (running && !finished) save(); }, 8000);
+
+/* ── go ──────────────────────────────────────────────────────── */
+buildSizeSeg();
+buildGrid();
+resize();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
